@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request Videos</title>
+<style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;color:#111;background:#fff}main{max-width:520px;margin:0 auto;padding:32px 20px}h1{font-size:32px}label{display:block;font-weight:700;margin:18px 0 8px}textarea,select{width:100%;padding:14px;border:1px solid #999;border-radius:8px;font:inherit}button,a.button{display:block;width:100%;border:2px solid #111;background:#111;color:#fff;padding:16px;border-radius:10px;font-size:18px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;margin-top:18px}.secondary{background:#fff;color:#111}.box{border:2px solid #111;border-radius:10px;padding:16px;margin-top:20px}.hidden{display:none}.small{font-size:14px;color:#555}code{word-break:break-all}</style>
+</head>
+<body><main>
+<a href="index.html">← Back</a>
+<h1>Request videos</h1>
+<p>One short sentence. 3 or 4 real people.</p>
+<label for="message">What should people say?</label>
+<textarea id="message" maxlength="100" rows="4" placeholder="MJ is awesome. Keep going!"></textarea>
+<p class="small"><span id="count">0</span>/100</p>
+<label for="qty">How many videos?</label>
+<select id="qty"><option value="3">3 videos</option><option value="4">4 videos</option></select>
+<div class="box"><strong>$2 test order</strong><p class="small">Payment is manual for this experiment.</p></div>
+<button id="createBtn">Create mission</button>
+<div id="result" class="box hidden">
+<strong>Mission link</strong>
+<p><code id="missionUrl"></code></p>
+<button id="copyBtn" class="secondary">Copy link</button>
+<hr>
+<strong>Wise payment</strong>
+<p class="small">Insert MJ's fixed $2 Wise payment link or QR here before accepting live orders.</p>
+</div>
+</main>
+<script>
+const msg=document.getElementById('message');
+msg.oninput=()=>document.getElementById('count').textContent=msg.value.length;
+const inc=key=>localStorage.setItem(key,String((Number(localStorage.getItem(key))||0)+1));
+document.getElementById('createBtn').onclick=()=>{
+  const message=msg.value.trim();
+  if(!message){alert('Write the sentence first.');return;}
+  const url=new URL('index.html',location.href);
+  url.searchParams.set('message',message);
+  url.searchParams.set('qty',document.getElementById('qty').value);
+  document.getElementById('missionUrl').textContent=url.href;
+  document.getElementById('result').classList.remove('hidden');
+  inc('requester_mission_created');
+};
+document.getElementById('copyBtn').onclick=async()=>{
+  await navigator.clipboard.writeText(document.getElementById('missionUrl').textContent);
+  document.getElementById('copyBtn').textContent='Copied';
+};
+</script></body></html>

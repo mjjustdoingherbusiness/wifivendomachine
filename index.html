@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WiFi Mission Test</title>
+  <style>
+    *{box-sizing:border-box}body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;background:#fff;color:#111}main{max-width:520px;margin:0 auto;padding:32px 20px}h1{font-size:32px;margin:0 0 10px}p{line-height:1.45}.actions{display:grid;gap:12px;margin:28px 0}button,a.button{appearance:none;border:2px solid #111;background:#111;color:#fff;padding:16px;border-radius:10px;font-size:18px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}.secondary{background:#fff!important;color:#111!important}.small{font-size:14px;color:#555}.hidden{display:none}.mission{font-size:24px;font-weight:700;line-height:1.35;padding:18px 0}.status{font-weight:700;margin:12px 0}video{width:100%;border-radius:10px;background:#000;margin:14px 0}input,textarea,select{width:100%;padding:14px;border:1px solid #999;border-radius:8px;font:inherit}label{display:block;font-weight:700;margin:16px 0 8px}.row{display:flex;gap:10px}.row>*{flex:1}code{word-break:break-all}.link{color:#111}.done{padding:20px;border:2px solid #111;border-radius:10px}
+  </style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>Need WiFi?</h1>
+    <p>Choose one.</p>
+    <div class="actions">
+      <button id="videoChoice">Record a video</button>
+      <button class="secondary" id="payChoice">Pay ₱5</button>
+    </div>
+    <a class="link" href="request.html">Request videos</a>
+  </section>
+
+  <section id="missionScreen" class="hidden">
+    <p class="small">Your mission</p>
+    <div class="mission" id="missionText"></div>
+    <p><strong>Maximum 10 seconds.</strong></p>
+    <div class="actions">
+      <button id="recordBtn">Record</button>
+    </div>
+    <div id="recordingArea" class="hidden">
+      <div class="status" id="status">Recording...</div>
+      <video id="liveVideo" autoplay muted playsinline></video>
+    </div>
+    <div id="previewArea" class="hidden">
+      <video id="previewVideo" controls playsinline></video>
+      <div class="row">
+        <button class="secondary" id="redoBtn">Redo</button>
+        <button id="submitBtn">Submit</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="payScreen" class="hidden">
+    <h1>Pay ₱5</h1>
+    <p>Put ₱5 in the test jar and show MJ.</p>
+    <div class="actions"><button class="secondary" onclick="location.reload()">Back</button></div>
+  </section>
+
+  <section id="doneScreen" class="hidden">
+    <div class="done">
+      <h1>Mission completed.</h1>
+      <p>Show this screen and your video to MJ to get WiFi.</p>
+      <a id="downloadLink" class="button" download="wifi-mission.webm">Download video</a>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const inc = key => localStorage.setItem(key, String((Number(localStorage.getItem(key)) || 0) + 1));
+const params = new URLSearchParams(location.search);
+const message = params.get('message') || 'Hi, MJ. You are doing great. Keep testing and move fast.';
+$('missionText').textContent = message;
+let stream, recorder, chunks = [], blobUrl;
+
+$('videoChoice').onclick = () => {
+  inc('performer_record_clicked');
+  $('home').classList.add('hidden');
+  $('missionScreen').classList.remove('hidden');
+};
+$('payChoice').onclick = () => {
+  inc('pay_5_clicked');
+  $('home').classList.add('hidden');
+  $('payScreen').classList.remove('hidden');
+};
+
+async function startRecording(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+    $('liveVideo').srcObject = stream;
+    chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks,{type:recorder.mimeType || 'video/webm'});
+      if(blobUrl) URL.revokeObjectURL(blobUrl);
+      blobUrl = URL.createObjectURL(blob);
+      $('previewVideo').src = blobUrl;
+      $('downloadLink').href = blobUrl;
+      $('recordingArea').classList.add('hidden');
+      $('previewArea').classList.remove('hidden');
+      stream.getTracks().forEach(t=>t.stop());
+    };
+    $('recordBtn').classList.add('hidden');
+    $('previewArea').classList.add('hidden');
+    $('recordingArea').classList.remove('hidden');
+    recorder.start();
+    let left=10;
+    $('status').textContent = `Recording... ${left}s`;
+    const timer=setInterval(()=>{
+      left--;
+      $('status').textContent = `Recording... ${left}s`;
+      if(left<=0){clearInterval(timer); if(recorder && recorder.state==='recording') recorder.stop();}
+    },1000);
+  }catch(e){
+    alert('Camera and microphone permission are needed to record the mission.');
+  }
+}
+$('recordBtn').onclick = startRecording;
+$('redoBtn').onclick = () => {
+  $('previewArea').classList.add('hidden');
+  $('recordBtn').classList.remove('hidden');
+};
+$('submitBtn').onclick = () => {
+  inc('performer_submitted');
+  $('missionScreen').classList.add('hidden');
+  $('doneScreen').classList.remove('hidden');
+};
+</script>
+</body>
+</html>
